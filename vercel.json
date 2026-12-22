@@ -1,9 +1,4 @@
 {
-    "buildCommand": "npm run build",
-    "outputDirectory": "dist/compass-of-ice-and-fire/browser",
-    "routes": [
-        { "handle": "filesystem" },
-        { "src": "^/coats-of-arms/.*$", "status": 404 },
-        { "src": "/(.*)", "dest": "/index.html" }
-    ]
+    "framework": "nextjs",
+    "buildCommand": "npm run build"
 }

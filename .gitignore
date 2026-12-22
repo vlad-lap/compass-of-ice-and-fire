@@ -2,6 +2,9 @@
 
 # Compiled output
 /dist
+/.next
+next-env.d.ts
+*.tsbuildinfo
 /tmp
 /out-tsc
 /bazel-out
@@ -44,3 +47,6 @@ Thumbs.db
 
 geodata
 data/raw
+/public/geodata
+/public/data
+/public/languages

@@ -1,37 +1,36 @@
-// @ts-check
-const eslint = require('@eslint/js');
-const { defineConfig } = require('eslint/config');
-const tseslint = require('typescript-eslint');
-const angular = require('angular-eslint');
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+import tseslint from 'typescript-eslint';
 
-module.exports = defineConfig([
+export default defineConfig([
+    ...nextVitals,
+    ...nextTs,
+    globalIgnores([
+        '.next/**',
+        '.angular/**',
+        'dist/**',
+        'next-env.d.ts',
+        'public/**',
+        'scripts/**',
+        'qgis/**',
+        'geodata/**',
+        'data/**',
+        'languages/**',
+        'src/main.ts',
+        'src/app/app.ts',
+        'src/app/app.config.ts',
+        'src/app/app.routes.ts',
+        'src/app/components/**',
+        'src/app/pipes/**',
+        'src/app/resolvers/**',
+        'src/app/services/**',
+        'src/app/store/**',
+    ]),
     {
-        files: ['**/*.ts'],
-        extends: [
-            eslint.configs.recommended,
-            tseslint.configs.recommended,
-            tseslint.configs.stylistic,
-            angular.configs.tsRecommended,
-        ],
-        processor: angular.processInlineTemplates,
+        files: ['**/*.ts', '**/*.tsx'],
+        extends: [tseslint.configs.stylistic],
         rules: {
-            '@angular-eslint/directive-selector': [
-                'error',
-                {
-                    type: 'attribute',
-                    prefix: 'coiaf',
-                    style: 'camelCase',
-                },
-            ],
-            '@angular-eslint/component-selector': [
-                'error',
-                {
-                    type: 'element',
-                    prefix: 'coiaf',
-                    style: 'kebab-case',
-                },
-            ],
-            '@angular-eslint/prefer-inject': 'off',
             '@typescript-eslint/consistent-type-definitions': 'error',
             '@typescript-eslint/no-misused-new': 'error',
             '@typescript-eslint/no-shadow': 'error',
@@ -122,10 +121,5 @@ module.exports = defineConfig([
             ],
             'no-duplicate-imports': 'error',
         },
-    },
-    {
-        files: ['**/*.html'],
-        extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-        rules: {},
     },
 ]);

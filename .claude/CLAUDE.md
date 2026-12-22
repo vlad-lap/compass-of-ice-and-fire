@@ -1,20 +1,26 @@
+You are an expert in TypeScript, React, Next.js and scalable web application development. You write functional, maintainable, performant, and accessible code following React and TypeScript best practices.
 
-You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
+## Migration from Angular
+
+- The project is being migrated from Angular to Next.js in the `feature/next` branch; prod keeps deploying Angular from `dev`/`main` until the merge
+- Angular files still in the tree are a read-only reference: port a piece, then delete its Angular version in the same change. Angular is not built in this branch
+- Angular files are excluded from `tsconfig.json` and `eslint.config.mjs` by directory; narrow those lists as code gets ported
+- Framework-agnostic code stays where it is (`src/app/utils`, `src/app/models`, `src/app/constants.ts`, `src/app/svg-icons.ts`, `src/app/components/map/{constants,configs}.ts`, `src/app/services/route.worker.ts`) - do not move or rewrite it as part of the migration
 
 ## TypeScript Best Practices
 
 - Prefer type inference when the type is obvious
 - Avoid the `any` type; use `unknown` when type is uncertain
+- `strict` is off for now because the shared code was written without it; do not rely on that in new code - write it as if `strictNullChecks` were on
 
-## Angular Best Practices
+## React and Next.js Best Practices
 
-- Always use standalone components over NgModules
-- Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
-- Use signals for state management
-- Implement lazy loading for feature routes
-- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
-- Use `NgOptimizedImage` for all static images.
-  - `NgOptimizedImage` does not work for inline base64 images.
+- Next.js App Router lives in `src/app/`; route files (`layout.tsx`, `page.tsx`) only compose, logic lives in components, hooks and stores
+- Function components and hooks only, no class components
+- Server Components by default; add `'use client'` only to components that need state, effects, browser APIs or event handlers. MapLibre, Worker, `window` and `document` are client-only
+- Do not read `window`/`document` during render; do it in effects or event handlers
+- Use `next/image` for static images (it does not work for inline base64 images)
+- Use `export const metadata` / `generateMetadata` for head tags instead of editing the DOM
 
 ## Accessibility Requirements
 
@@ -24,48 +30,35 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 ### Components
 
 - Keep components small and focused on a single responsibility
-- Use `input()` and `output()` functions instead of decorators
-- Use `computed()` for derived state
-- Set `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator
-- Prefer inline templates for small components
-- Prefer Reactive forms instead of Template-driven ones
-- Do NOT use `ngClass`, use `class` bindings instead
-- Do NOT use `ngStyle`, use `style` bindings instead
-- When using external templates/styles, use paths relative to the component TS file.
+- One component per file, named export, file named in kebab-case after the component
+- Type props with an interface; outputs are callback props named `onX`
+- Derive values during render or with `useMemo` instead of syncing them into state with effects
+- `useEffect` only for synchronizing with external systems (MapLibre, Worker, history, listeners); always return a cleanup when subscribing
+- Use MUI components for UI controls; style with CSS Modules (`*.module.scss`) and Tailwind utilities, MUI `sx` only for small overrides
 
 ## State Management
 
-- Use signals for local component state
-- Use `computed()` for derived state
-- Keep state transformations pure and predictable
-- Do NOT use `mutate` on signals, use `update` or `set` instead
+- Use `useState` for local component state
+- Use Zustand stores for shared state; select narrow slices (`useStore(state => state.x)`) instead of the whole store
+- Keep state transformations pure and immutable; never mutate state objects in place
 
-## Templates
+## Templates (JSX)
 
-- Keep templates simple and avoid complex logic
-- Use native control flow (`@if`, `@for`, `@switch`) instead of `*ngIf`, `*ngFor`, `*ngSwitch`
-- Use the async pipe to handle observables
-- Do not assume globals like (`new Date()`) are available.
-
-## Services
-
-- Design services around a single responsibility
-- Use the `providedIn: 'root'` option for singleton services
-- Use constructor injection instead of `inject()` function inside classes
-- Use the `inject()` function instead of constructor injection inside functions
+- Keep JSX simple; move non-trivial logic into variables, hooks or helper functions
+- Every element rendered from a list has a stable `key`
 
 ## Geodata Build Pipeline
 
 - Raw source data lives in `qgis/`, processed output goes to `geodata/`
-- `scripts/build-geodata.mjs` runs before every serve/build (`npm start` / `npm run build`)
+- `scripts/build-geodata.mjs` runs before every dev/build (`npm run dev` / `npm run build`), followed by `scripts/sync-static.mjs`, which copies `geodata/`, `data/` (without `raw/`) and `languages/` into `public/` - the copies are gitignored
 - To regenerate manually: `npm run build-geodata`
 - `got_political_borders.geojson` is derived at build time: kingdom polygon segments where both endpoints are coastline vertices (shared with continents/islands) are dropped, leaving only land-land political borders
 
-## Map Architecture
+## Map Architecture (Angular reference, being ported)
 
-- There is a single route (`''`) that lazy-loads `MapPageComponent` from `src/app/components/map-page/` — this is the current (and only) map
-- All geodata URLs are in `src/app/constants.ts` (`GEODATA_URLS`); sources and layers are declared in the template; paint/layout configs live in `src/app/components/map-page/configs.ts`, map-specific constants (bounds, zoom levels, colors) live in `src/app/components/map-page/constants.ts`
-- Search is a separate `MapSearchComponent` (`src/app/components/map-search/`) using a Material autocomplete; it emits `applySearch`/`resetSearch` outputs that `MapPageComponent` handles to highlight and zoom to the selected feature (via a dedicated `search-highlight` GeoJSON source/layers) and show its tooltip
+- There is a single route (`''`) that lazy-loads `MapPageComponent` from `src/app/components/map/` — this is the current (and only) map
+- All geodata URLs are in `src/app/constants.ts` (`GEODATA_URLS`); sources and layers are declared in the template; paint/layout configs live in `src/app/components/map/configs.ts`, map-specific constants (bounds, zoom levels, colors) live in `src/app/components/map/constants.ts`
+- Search is a separate `MapSearchComponent` (`src/app/components/controls/search/`) using a Material autocomplete; it emits `applySearch`/`resetSearch` outputs that `MapPageComponent` handles to highlight and zoom to the selected feature (via a dedicated `search-highlight` GeoJSON source/layers) and show its tooltip
 
 ## Routing
 
@@ -76,7 +69,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Which port a combined route uses is the one judgement in the planner that is not "fastest wins": among ports whose walk is within `PORT_APPROACH_BAND` of the nearest, the best `PORT_TYPE_PRIORITY` type wins, unless that more than doubles the journey (`PORT_PRIORITY_TIME_CAP`). Both constants are meant to be tuned; the reasoning and the measurements behind them are in `.claude/docs/routing.md`
 - `npm run check-routing` runs `scripts/routing/check-routing.mjs` against real geodata: spec requirements, invariants, and a snapshot baseline in `scripts/routing/baseline.json`. It also runs in CI and fails the build. An intended change of route results means `npm run check-routing -- --update` and committing the new baseline
 
-## Geodata State
+## Geodata State (Angular reference, being ported)
 
 - GeoJSON data is loaded by `mapResolver` (attached to the map route) before the route activates; it dispatches `GetGeodata` for each key into `GeodataState`
 - Read data in components with `store.selectSignal(GeodataState.geodata('key'))` or `store.selectSignal(GeodataState.labelPoints('key'))` — do not fetch with `HttpClient` directly in map components
